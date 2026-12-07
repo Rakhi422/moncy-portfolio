@@ -1,0 +1,230 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Geist:wght@100..900&family=Manrope:wght@400;500;600;700;800&display=swap");
+
+:root {
+  font-family: "DM Sans", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: #f0eee9;
+  background: #0b080c;
+  color-scheme: dark;
+  --backgroundColor: #0b080c;
+  --accentColor: #e7a36f;
+  --tealColor: #719b96;
+  --textMuted: #9c9b96;
+  --surface: #121514;
+  --surfaceRaised: #191c1b;
+  --line: rgba(235, 230, 219, 0.13);
+  --contentWidth: 1240px;
+  --pageGutter: clamp(22px, 5.8vw, 92px);
+  --sectionSpace: clamp(64px, 7.5vw, 108px);
+  --sectionHeadingGap: clamp(28px, 3vw, 40px);
+  --sectionContentGap: clamp(32px, 3.5vw, 48px);
+  --gridGap: clamp(12px, 1.6vw, 20px);
+  --columnGap: clamp(24px, 5vw, 72px);
+  --vh: 100vh;
+  --vh: 100svh;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 92px;
+  background: var(--backgroundColor);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse at 82% 10%, rgba(84, 107, 96, 0.09), transparent 34rem),
+    #0b080c;
+  color: #f0eee9;
+}
+
+body,
+button,
+a {
+  font-family: "DM Sans", sans-serif;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  color: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--accentColor);
+}
+
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accentColor);
+  outline-offset: 4px;
+}
+
+main {
+  opacity: 1;
+}
+
+.main-active {
+  animation: pageReveal 0.7s ease-out both;
+}
+
+@keyframes pageReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.split-line {
+  overflow: hidden;
+}
+
+.split-h2 {
+  overflow: hidden;
+  display: flex;
+  white-space: nowrap;
+  flex-wrap: nowrap;
+}
+
+.techstack {
+  width: min(calc(100% - (var(--pageGutter) * 2)), var(--contentWidth));
+  position: relative;
+  height: clamp(600px, 80svh, 760px);
+  margin: 0 auto;
+  padding-top: 88px;
+}
+
+.techstack h2 {
+  font-size: clamp(38px, 4.5vw, 64px);
+  text-align: center;
+  position: absolute;
+  width: 100%;
+  top: 36px;
+  left: 0;
+  line-height: 1;
+  pointer-events: none;
+  font-family: "Geist", sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.portfolio-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 24px;
+  padding: clamp(24px, 5vw, 72px);
+  background:
+    radial-gradient(ellipse at 70% 45%, rgba(113, 155, 150, 0.12), transparent 38%),
+    #0b0c0c;
+}
+
+.loader-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.loader-message {
+  align-self: center;
+  display: grid;
+  gap: 12px;
+}
+
+.loader-message > span {
+  color: var(--accentColor);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.loader-message strong {
+  font-family: "Manrope", sans-serif;
+  font-size: clamp(32px, 6vw, 68px);
+  font-weight: 500;
+  letter-spacing: -0.06em;
+}
+
+.loader-progress-track {
+  height: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.loader-progress-track span {
+  display: block;
+  height: 100%;
+  background: var(--accentColor);
+  transition: width 0.15s linear;
+}
+
+.loader-percent {
+  color: var(--textMuted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.site-logo-mark {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid rgba(231, 163, 111, 0.7);
+  border-radius: 50%;
+  color: var(--accentColor);
+  font-family: "Manrope", sans-serif;
+  font-size: 14px;
+}
+
+@media screen and (max-width: 900px) {
+  .techstack h2 {
+    font-size: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,151 @@
+import { readdirSync, existsSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const publicRoot = path.join(root, "public");
+const webRoot = path.join(publicRoot, "web-media");
+const imageExtensions = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"]);
+const videoExtensions = new Set([".mp4", ".webm", ".m4v", ".ogv"]);
+
+function listFiles(directory, extensions) {
+  if (!existsSync(directory)) return [];
+
+  return readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) => {
+      const fullPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) return listFiles(fullPath, extensions);
+      return extensions.has(path.extname(entry.name).toLowerCase()) ? [fullPath] : [];
+    })
+    .map(publicUrl)
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+function publicUrl(fullPath) {
+  const encodedPath = path
+    .relative(webRoot, fullPath)
+    .split(path.sep)
+    .map((segment) => encodeURI(segment).replace(/#/g, "%23").replace(/\?/g, "%3F"))
+    .join("/");
+  return `/${encodedPath}`;
+}
+
+function listVideos(directory) {
+  if (!existsSync(directory)) return [];
+
+  return readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) => {
+      const fullPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) return listVideoFiles(fullPath);
+      return videoExtensions.has(path.extname(entry.name).toLowerCase()) ? [fullPath] : [];
+    })
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .map((fullPath) => {
+      const posterPath = path.join(
+        videoRoot,
+        "posters",
+        `${path.basename(fullPath, path.extname(fullPath))}.webp`
+      );
+      const probe = spawnSync(
+        "ffprobe",
+        [
+          "-v",
+          "error",
+          "-select_streams",
+          "v:0",
+          "-show_entries",
+          "stream=width,height",
+          "-of",
+          "csv=s=x:p=0",
+          fullPath,
+        ],
+        { encoding: "utf8", windowsHide: true }
+      );
+      const [width, height] = (probe.stdout ?? "")
+        .trim()
+        .split("x")
+        .map(Number);
+
+      return {
+        src: publicUrl(fullPath),
+        poster: existsSync(posterPath) ? publicUrl(posterPath) : null,
+        width: Number.isFinite(width) && width > 0 ? width : null,
+        height: Number.isFinite(height) && height > 0 ? height : null,
+      };
+    });
+}
+
+function listVideoFiles(directory) {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) return listVideoFiles(fullPath);
+    return videoExtensions.has(path.extname(entry.name).toLowerCase()) ? [fullPath] : [];
+  });
+}
+
+function listGroups(directory, extensions, excludedNames = new Set()) {
+  if (!existsSync(directory)) return [];
+
+  return readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !excludedNames.has(entry.name))
+    .map((entry) => ({
+      name: entry.name,
+      images: listFiles(path.join(directory, entry.name), extensions),
+    }))
+    .filter((group) => group.images.length > 0);
+}
+
+const mediaRoot = webRoot;
+const graphicsRoot = path.join(mediaRoot, "images", "creatives_and_graphic");
+const photographyRoot = path.join(mediaRoot, "images", "photography");
+const videoRoot = path.join(mediaRoot, "videos");
+const graphicsProjectsRoot = path.join(graphicsRoot, "creative-projects");
+const videoDirectories = [
+  ...new Set([
+    "intro",
+    "meme",
+    "music-merging",
+    "setups-performance",
+    "vfas",
+    "motion-graphics",
+    "full-videos",
+    ...(existsSync(videoRoot)
+      ? readdirSync(videoRoot, { withFileTypes: true })
+          .filter((entry) => entry.isDirectory() && entry.name !== "posters")
+          .map((entry) => entry.name)
+      : []),
+  ]),
+];
+const resumeFiles = listFiles(path.join(webRoot, "documents"), new Set([".pdf"]));
+
+const manifest = {
+  logos: listFiles(path.join(mediaRoot, "images", "LOGOS"), imageExtensions),
+  graphics: {
+    branding: listFiles(path.join(graphicsRoot, "branding"), imageExtensions),
+    moviePosters: listFiles(path.join(graphicsRoot, "movie-poster"), imageExtensions),
+    thumbnails: listFiles(path.join(graphicsRoot, "youtube-thumbnail"), imageExtensions),
+    illustration: [],
+    socialMedia: listFiles(path.join(graphicsRoot, "social-media"), imageExtensions),
+    posters: [],
+    illustratorArtwork: listFiles(path.join(graphicsRoot, "illustrator"), imageExtensions),
+    projects: listGroups(graphicsProjectsRoot, imageExtensions, new Set(["public"])),
+  },
+  photography: {
+    basic: listGroups(path.join(photographyRoot, "basic"), imageExtensions),
+    creative: listGroups(path.join(photographyRoot, "Creativity"), imageExtensions),
+  },
+  videos: Object.fromEntries(
+    videoDirectories.map((directory) => [
+      directory,
+      listVideos(path.join(videoRoot, directory)),
+    ])
+  ),
+  resume: resumeFiles[0] ?? null,
+};
+
+const output = `export const mediaManifest = ${JSON.stringify(manifest, null, 2)} as const;\n`;
+const outputPath = path.join(root, "src", "data", "mediaManifest.ts");
+writeFileSync(outputPath, output);
+console.log(`Generated ${path.relative(root, outputPath)} from public media assets.`);
